@@ -1,2 +1,0 @@
-# FinOpsFlow
-#this is nayan 
