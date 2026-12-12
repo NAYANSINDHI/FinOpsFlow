@@ -1,0 +1,13 @@
+provider,service_code,service_name,service_category
+AWS,AmazonEC2,Amazon Elastic Compute Cloud,Compute
+AWS,AmazonRDS,Amazon Relational Database Service,Databases
+AWS,AmazonS3,Amazon Simple Storage Service,Storage
+AWS,AWSLambda,AWS Lambda,Compute
+AWS,AmazonCloudFront,Amazon CloudFront,Networking
+AWS,AmazonDynamoDB,Amazon DynamoDB,Databases
+AWS,Tax,Tax,Other
+AWS,Credit,Credit,Other
+Azure,Virtual Machines,Virtual Machines,Compute
+Azure,SQL Database,SQL Database,Databases
+Azure,Storage,Storage,Storage
+Azure,Azure App Service,Azure App Service,Web
