@@ -116,12 +116,16 @@ validation, so new services are never silently miscategorized.
 
 ### 3.6 Tags
 
-Both providers are normalized to a flat JSON object with the keys `team`, `env`, `tier`.
+Both providers are normalized to a flat JSON object with the keys `team`, `env`, `tier`,
+written in **canonical form**: compact (no spaces) with keys sorted alphabetically, e.g.
+`{"env":"prod","team":"Payments","tier":"premium"}`. Without this, the same tags formatted
+differently by each cloud would be treated as different values in GROUP BY and joins.
 
-- AWS: `{"user_team": "Payments"}` → `{"team": "Payments"}`
-- Azure: already in `{"team": "Payments"}` form.
-- Empty string → `{}` (untagged). Untagged cost is shown as "Unallocated" downstream; it is
-  never dropped.
+- AWS: the `user_` prefix is removed from keys, then canonicalized.
+- Azure: canonicalized as is.
+- Empty string or NULL → `{}` (untagged). Untagged cost is shown as "Unallocated"
+  downstream; it is never dropped.
+- Invalid JSON fails the run.
 
 ## 4. Validation rules (focus/validate.py)
 
@@ -149,7 +153,7 @@ the Payments team on 2026-09-01 — lands in an identical FOCUS shape:
 | ListUnitPrice | 0.192 | 0.192 |
 | ListCost | 4.608 | 4.608 |
 | EffectiveCost | 3.318 | 2.765 |
-| Tags | {"team": "Payments", "env": "prod", "tier": "premium"} | {"team": "Payments", "env": "prod", "tier": "premium"} |
+| Tags | {"env":"prod","team":"Payments","tier":"premium"} | {"env":"prod","team":"Payments","tier":"premium"} |
 
 Same schema, same units, directly comparable: the Azure reservation is about 17% cheaper
 than the AWS Savings Plan for this workload.

@@ -97,7 +97,7 @@ def test_nat_gateway_is_networking():
 
 def test_tags_prefix_removed_and_empty_becomes_object():
     out = normalize_aws(build({}, {"resource_tags": ""}))
-    assert out["Tags"][0].as_py() == '{"team":"Payments","env":"prod","tier":"premium"}'
+    assert out["Tags"][0].as_py() == '{"env":"prod","team":"Payments","tier":"premium"}'
     assert out["Tags"][1].as_py() == "{}"
 
 

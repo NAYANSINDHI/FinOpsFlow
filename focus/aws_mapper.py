@@ -8,17 +8,17 @@ Usage (from repo root):
     python -m focus.aws_mapper --input data/raw/aws --output data/focus/aws_focus.parquet
 """
 import argparse
-import csv
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
+from focus.common import (
+    NULL_F64, NULL_STR, ROOT, billing_period, empty_to_null, load_service_lookup,
+    map_column, normalize_tags, read_raw,
+)
 from focus.schema import FOCUS_SCHEMA
-
-ROOT = Path(__file__).resolve().parents[1]
-LOOKUP_PATH = ROOT / "focus" / "service_category.csv"
 
 # --- rule tables (docs/focus_mapping.md sections 3.1, 3.2, 3.5) ---
 CHARGE_CATEGORY_MAP = {
@@ -44,9 +44,6 @@ UNIT_RULES = [
     ("WriteRequestUnits", "Requests"),
 ]
 
-NULL_STR = pa.scalar(None, pa.string())
-NULL_F64 = pa.scalar(None, pa.float64())
-
 REQUIRED_RAW_COLUMNS = [
     "bill_payer_account_id", "line_item_usage_account_id", "line_item_line_item_type",
     "line_item_usage_start_date", "line_item_usage_end_date", "product_servicecode",
@@ -55,36 +52,6 @@ REQUIRED_RAW_COLUMNS = [
     "pricing_public_on_demand_cost", "savings_plan_savings_plan_effective_cost",
     "line_item_currency_code", "resource_tags",
 ]
-
-
-# ---------------- helpers ----------------
-def map_column(col: pa.Array, mapping: dict, name: str) -> pa.Array:
-    """Dictionary lookup. NULL input -> NULL output. Unknown non-null value -> error."""
-    keys = pa.array(list(mapping.keys()), pa.string())
-    vals = pa.array(list(mapping.values()), pa.string())
-    idx = pc.index_in(col, value_set=keys)
-    unmapped = pc.and_(pc.is_valid(col), pc.is_null(idx))
-    if pc.any(unmapped).as_py():
-        bad = pc.unique(pc.filter(col, unmapped)).to_pylist()
-        raise ValueError(f"Unmapped values in {name}: {bad}")
-    return pc.take(vals, idx)
-
-
-def empty_to_null(col: pa.Array) -> pa.Array:
-    return pc.if_else(pc.equal(col, ""), NULL_STR, col)
-
-
-def load_service_lookup() -> dict:
-    with open(LOOKUP_PATH, newline="", encoding="utf-8") as f:
-        rows = [r for r in csv.DictReader(f) if r["provider"] == "AWS"]
-    return {r["service_code"]: (r["service_name"], r["service_category"]) for r in rows}
-
-
-def read_raw(input_dir: Path) -> pa.Table:
-    files = sorted(Path(input_dir).glob("*.parquet"))
-    if not files:
-        raise FileNotFoundError(f"No .parquet files in {input_dir}")
-    return pa.concat_tables([pq.read_table(p) for p in files])
 
 
 # ---------------- core ----------------
@@ -106,7 +73,7 @@ def normalize_aws(raw: pa.Table) -> pa.Table:
     is_sp = pc.equal(line_type, "SavingsPlanCoveredUsage")
 
     # 3.4 service name / category (+ NAT gateway override)
-    lookup = load_service_lookup()
+    lookup = load_service_lookup("AWS")
     code = c["product_servicecode"]
     service_name = map_column(code, {k: v[0] for k, v in lookup.items()}, "product_servicecode")
     service_cat = map_column(code, {k: v[1] for k, v in lookup.items()}, "product_servicecode")
@@ -131,15 +98,10 @@ def normalize_aws(raw: pa.Table) -> pa.Table:
     # time columns
     charge_start = c["line_item_usage_start_date"].cast(pa.timestamp("us"))
     charge_end = c["line_item_usage_end_date"].cast(pa.timestamp("us"))
-    period_start = pc.floor_temporal(charge_start, unit="month")
-    # month start + 32 days always lands inside the next month -> floor again = next month start
-    period_end = pc.floor_temporal(
-        pc.add(period_start, pa.scalar(32 * 86400 * 1_000_000, pa.duration("us"))), unit="month"
-    )
+    period_start, period_end = billing_period(charge_start)
 
     # 3.6 tags: drop CUR "user_" prefix, empty -> {}
-    tags = pc.replace_substring(c["resource_tags"], '"user_', '"')
-    tags = pc.if_else(pc.or_(pc.is_null(tags), pc.equal(tags, "")), "{}", tags)
+    tags = normalize_tags(pc.replace_substring(c["resource_tags"], '"user_', '"'))
 
     region = c["product_region_code"]
     region = pc.if_else(pc.equal(region, "global"), NULL_STR, empty_to_null(region))
