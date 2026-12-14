@@ -1,0 +1,9 @@
+duckdb
+pyarrow
+pandas
+numpy
+scikit-learn
+dbt-duckdb
+requests
+python-dotenv
+pytest
