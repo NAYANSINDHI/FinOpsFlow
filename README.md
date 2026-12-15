@@ -28,8 +28,8 @@ flowchart LR
 
 | Phase | Scope | Status |
 |---|---|---|
-| Week 1 | Repo, environment, synthetic AWS/Azure/telemetry data, DuckDB views | Done (small dataset); 10M-row scale-up planned |
-| Week 2 | AWS and Azure to FOCUS mappers, validation, normalization audit | Mappers + audit done; validator and dbt staging models planned |
+| Week 1 | Repo, environment, synthetic AWS/Azure/telemetry data, 10M-row scale-up, DuckDB benchmark | Done |
+| Week 2 | AWS and Azure to FOCUS mappers, validation, normalization audit, performance check | Mappers, audit and performance check done; validator and dbt models planned |
 | Week 3 | Unit economics join (dbt), Superset dashboard | Planned |
 | Week 4 | Anomaly detection, webhook alerts, Sankey and waterfall charts | Planned |
 
@@ -47,8 +47,18 @@ pip install -r requirements.txt
 python generators/generate_sample.py     # 1) create synthetic raw data
 python -m focus.pipeline                 # 2) normalize both clouds to FOCUS
 python scripts/normalization_audit.py    # 3) prove AWS and Azure are comparable
-python -m pytest tests -q                # 4) run the test suite (26 tests)
+python -m pytest tests -q                # 4) run the test suite (33 tests)
 ```
+
+### Scale-up to ~10 million rows
+
+```bash
+python generators/generate_scale.py      # ~10M raw rows, one Parquet file per day (about 1 minute)
+python -m focus.pipeline_scale           # normalize to FOCUS partition by partition, reconciling each
+python scripts/benchmark.py              # load into DuckDB, time the queries, write docs/benchmark_results.md
+```
+
+Use `--target-rows 2000000` on the generator for a quicker, smaller run.
 
 Use `python -m pytest` (not bare `pytest`) and run commands from the repo root.
 
@@ -61,6 +71,11 @@ Use `python -m pytest` (not bare `pytest`) and run commands from the repo root.
   merged into `data/focus/focus_all.parquet`.
 - **Reconciliation:** every run checks that row counts and total cost after normalization
   match the raw files exactly.
+- **10M-row dataset:** a fleet of thousands of resources, AWS hourly (like a real CUR) and Azure
+  daily (like a real export), generated and normalized one day at a time so memory stays small.
+- **Performance check:** `scripts/benchmark.py` times analytical queries in DuckDB. The mid-review
+  target (`SUM(EffectiveCost)` by month over 10M rows in under 1 second) is checked automatically;
+  results are saved in `docs/benchmark_results.md`.
 - **Normalization audit:** the same workload (Payments VM, 24 hours) on AWS and Azure lands in
   the same schema with the same categories, units and tags. The audit also shows commitment
   savings: AWS Savings Plans 28%, Azure reservations 40%.
@@ -69,15 +84,16 @@ Use `python -m pytest` (not bare `pytest`) and run commands from the repo root.
 
 ```
 finopsflow/
-├── generators/      synthetic billing and telemetry data
+├── generators/      synthetic data: generate_sample.py (2K rows), generate_scale.py (10M rows)
 ├── focus/           FOCUS normalization engine
 │   ├── schema.py            target FOCUS schema (23 columns)
 │   ├── common.py            helpers shared by all mappers
 │   ├── aws_mapper.py        AWS CUR 2.0 -> FOCUS
 │   ├── azure_mapper.py      Azure cost export -> FOCUS
-│   ├── pipeline.py          runs both mappers, writes the unified file
+│   ├── pipeline.py          runs both mappers on the small dataset, writes the unified file
+│   ├── pipeline_scale.py    chunked, per-partition normalization for the 10M-row dataset
 │   └── service_category.csv ServiceName / ServiceCategory lookup
-├── scripts/         exploration and the normalization audit
+├── scripts/         normalization_audit.py, benchmark.py, exploration
 ├── tests/           pytest suite for both mappers
 ├── docs/            focus_mapping.md, data_design.md
 ├── anomaly/         Isolation Forest + webhook (planned)
@@ -90,6 +106,8 @@ finopsflow/
 
 - **Vectorized Arrow, no row loops.** Mappers use `pyarrow.compute` on whole columns, so
   the same code scales to millions of rows.
+- **Chunked processing.** Data is generated, normalized and reconciled one day-partition at a
+  time, so a 10M-row run never holds more than one day in memory.
 - **Strict normalization.** Unknown charge types, services, units or pricing models fail the
   run and name the offending values, so nothing is silently miscategorized.
 - **Canonical tags.** Tags from every cloud are written as compact, key-sorted JSON so the

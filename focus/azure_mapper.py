@@ -92,13 +92,15 @@ def normalize_azure(raw: pa.Table) -> pa.Table:
     return out.cast(FOCUS_SCHEMA)
 
 
-def reconcile(raw: pa.Table, out: pa.Table, tol: float = 0.01) -> None:
+def reconcile(raw: pa.Table, out: pa.Table, tol: float = 0.01, verbose: bool = True) -> float:
     """Independent check (pandas) of row count and total cost."""
     expected = raw.select(["CostInBillingCurrency"]).to_pandas()["CostInBillingCurrency"].sum()
     actual = pc.sum(out["BilledCost"]).as_py()
     assert raw.num_rows == out.num_rows, f"Row count mismatch: {raw.num_rows} vs {out.num_rows}"
     assert abs(expected - actual) <= tol, f"Cost mismatch: expected {expected:.4f}, got {actual:.4f}"
-    print(f"Reconciliation OK: {out.num_rows:,} rows, BilledCost total = {actual:,.2f} USD")
+    if verbose:
+        print(f"Reconciliation OK: {out.num_rows:,} rows, BilledCost total = {actual:,.2f} USD")
+    return actual
 
 
 def main() -> None:
