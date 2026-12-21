@@ -4,7 +4,7 @@ config-version: 2
 profile: finopsflow
 
 model-paths: ["models"]
-test-paths: ["tests"]
+test-paths: ["test", "tests"]
 macro-paths: ["macros"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
@@ -18,4 +18,6 @@ vars:
 models:
   finopsflow:
     staging:
+      +materialized: table
+    marts:
       +materialized: table

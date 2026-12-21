@@ -29,7 +29,7 @@ flowchart LR
 | Phase | Scope | Status |
 |---|---|---|
 | Week 1 | Repo, environment, synthetic AWS/Azure/telemetry data, 10M-row scale-up, DuckDB benchmark | Done |
-| Week 2 | AWS and Azure to FOCUS mappers, validation, normalization audit, performance check | Mappers, audit and performance check done; validator and dbt models planned |
+| Week 2 | AWS and Azure to FOCUS mappers, validation, normalization audit, dbt staging and marts | Done |
 | Week 3 | Unit economics join (dbt), Superset dashboard | Planned |
 | Week 4 | Anomaly detection, webhook alerts, Sankey and waterfall charts | Planned |
 
@@ -47,7 +47,8 @@ pip install -r requirements.txt
 python generators/generate_sample.py     # 1) create synthetic raw data
 python -m focus.pipeline                 # 2) normalize both clouds to FOCUS
 python scripts/normalization_audit.py    # 3) prove AWS and Azure are comparable
-python -m pytest tests -q                # 4) run the test suite (33 tests)
+python -m pytest tests -q                # 4) run the test suite
+cd dbt && dbt build --profiles-dir .      # 5) build staging and mart models
 ```
 
 ### Scale-up to ~10 million rows
