@@ -46,8 +46,10 @@ pip install -r requirements.txt
 
 python generators/generate_sample.py     # 1) create synthetic raw data
 python -m focus.pipeline                 # 2) normalize both clouds to FOCUS
-python scripts/normalization_audit.py    # 3) prove AWS and Azure are comparable
-python -m pytest tests -q                # 4) run the test suite (26 tests)
+python scripts/setup_warehouse.py        # 3) create the DuckDB warehouse and views
+python scripts/normalization_audit.py    # 4) prove AWS and Azure are comparable
+python scripts/explore.py                # 5) run example OLAP queries
+python -m pytest tests -q                # 6) run the test suite
 ```
 
 Use `python -m pytest` (not bare `pytest`) and run commands from the repo root.
