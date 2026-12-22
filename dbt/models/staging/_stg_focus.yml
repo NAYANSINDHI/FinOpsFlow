@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: stg_focus
+    description: >
+      FOCUS billing rows with snake_case columns plus derived usage_date, usage_month,
+      team / tier / env (from Tags), is_untagged, is_usage and commitment_savings.
+    columns:
+      - name: provider_name
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['AWS', 'Microsoft']
+      - name: charge_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Usage', 'Tax', 'Credit']
+      - name: pricing_category
+        description: NULL for Tax and Credit rows.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Standard', 'Committed']
+      - name: service_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Compute', 'Databases', 'Storage', 'Networking', 'Web', 'Other']
+      - name: charge_period_start
+        data_tests: [not_null]
+      - name: charge_period_end
+        data_tests: [not_null]
+      - name: billed_cost
+        data_tests: [not_null]
+      - name: effective_cost
+        data_tests: [not_null]
+      - name: tags
+        data_tests: [not_null]
+      - name: team
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Payments', 'Search', 'ML', 'Platform', 'Unallocated']
+      - name: tier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['premium', 'free', 'enterprise', 'shared', 'Unallocated']
+      - name: env
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['prod', 'staging', 'dev', 'Unallocated']

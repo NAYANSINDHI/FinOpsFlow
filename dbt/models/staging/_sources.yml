@@ -1,0 +1,18 @@
+version: 2
+
+sources:
+  - name: focus
+    description: >
+      Billing data from AWS and Azure, normalized to FOCUS 1.0 by the Python engine
+      (focus/pipeline.py or focus/pipeline_scale.py). One row per charge.
+    meta:
+      # dbt-duckdb reads the Parquet files directly; no copy is made until a model selects from it.
+      external_location: "read_parquet('{{ var('focus_path') }}', hive_partitioning = false)"
+    tables:
+      - name: focus_all
+        description: All FOCUS rows, both clouds (23 columns).
+        columns:
+          - name: ChargePeriodStart
+            data_tests: [not_null]
+          - name: EffectiveCost
+            data_tests: [not_null]

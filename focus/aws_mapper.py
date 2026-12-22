@@ -135,7 +135,7 @@ def normalize_aws(raw: pa.Table) -> pa.Table:
 
 
 # ---------------- reconciliation (validation rules 6 and 7) ----------------
-def reconcile(raw: pa.Table, out: pa.Table, tol: float = 0.01) -> None:
+def reconcile(raw: pa.Table, out: pa.Table, tol: float = 0.01, verbose: bool = True) -> float:
     """Independent check: recompute the expected total with a different code path."""
     df = raw.select(["line_item_line_item_type", "line_item_unblended_cost",
                      "savings_plan_savings_plan_effective_cost"]).to_pandas()
@@ -146,7 +146,9 @@ def reconcile(raw: pa.Table, out: pa.Table, tol: float = 0.01) -> None:
 
     assert raw.num_rows == out.num_rows, f"Row count mismatch: {raw.num_rows} vs {out.num_rows}"
     assert abs(expected - actual) <= tol, f"Cost mismatch: expected {expected:.4f}, got {actual:.4f}"
-    print(f"Reconciliation OK: {out.num_rows:,} rows, BilledCost total = {actual:,.2f} USD")
+    if verbose:
+        print(f"Reconciliation OK: {out.num_rows:,} rows, BilledCost total = {actual:,.2f} USD")
+    return actual
 
 
 def main() -> None:
