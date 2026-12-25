@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: dim_account
+    description: Distinct cloud billing accounts and subscriptions.
+    columns:
+      - name: billing_account_id
+        data_tests: [not_null]
+      - name: sub_account_id
+        data_tests: [not_null]
+      - name: provider_name
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['AWS', 'Microsoft']
+
+  - name: dim_service
+    description: Distinct normalized FOCUS service names and service categories.
+    columns:
+      - name: service_name
+        data_tests: [not_null]
+      - name: service_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Compute', 'Databases', 'Storage', 'Networking', 'Web', 'Other']
+
+  - name: dim_team
+    description: Allocation dimensions derived from canonical FOCUS tags.
+    columns:
+      - name: team
+        data_tests: [not_null]
+      - name: env
+        data_tests: [not_null]
+      - name: tier
+        data_tests: [not_null]
+
+  - name: fct_daily_cost
+    description: Daily effective cloud cost allocated across account and service dimensions.
+    columns:
+      - name: usage_date
+        data_tests: [not_null]
+      - name: billing_account_id
+        data_tests: [not_null]
+      - name: sub_account_id
+        data_tests: [not_null]
+      - name: effective_cost
+        data_tests: [not_null]

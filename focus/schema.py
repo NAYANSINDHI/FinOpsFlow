@@ -31,3 +31,10 @@ FOCUS_SCHEMA = pa.schema([
 
 ALLOWED_CHARGE_CATEGORY = {"Usage", "Purchase", "Tax", "Credit", "Adjustment"}
 ALLOWED_PRICING_CATEGORY = {"Standard", "Dynamic", "Committed", "Other"}
+import csv as _csv
+from pathlib import Path as _Path
+
+with open(_Path(__file__).with_name("service_category.csv"), newline="") as _f:
+    ALLOWED_SERVICE_CATEGORY = frozenset(
+        {r["service_category"] for r in _csv.DictReader(_f)} | {"Tax", "Credit"}
+    )

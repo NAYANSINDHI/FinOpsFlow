@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: superset
+      POSTGRES_USER: superset
+      POSTGRES_PASSWORD: superset
+    volumes:
+      - superset_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superset"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    volumes:
+      - superset_redis:/data
+
+  superset:
+    build:
+      context: ./superset
+    env_file:
+      - ./superset/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./:/app/finopsflow
+      - superset_home:/app/superset_home
+      - ./superset/superset_config.py:/app/pythonpath/superset_config.py:ro
+    environment:
+      SUPERSET_SECRET_KEY: "finopsflow-development-secret-change-me"
+      SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://superset:superset@postgres:5432/superset
+      REDIS_URL: redis://redis:6379/0
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+    command: >
+      /bin/bash -c "
+      superset db upgrade &&
+      superset init &&
+      superset run -h 0.0.0.0 -p 8088 --with-threads --reload
+      "
+
+volumes:
+  superset_postgres:
+  superset_redis:
+  superset_home:

@@ -1,0 +1,8 @@
+# Profile kept inside the repo so `dbt ... --profiles-dir .` works for everyone.
+finopsflow:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: ../warehouse/finops_dbt.duckdb
+      threads: 4

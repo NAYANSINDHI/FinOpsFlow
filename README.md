@@ -1,120 +1,169 @@
-# FinOpsFlow: Cloud Cost Intelligence & Unit Economics Engine
+# FinOpsFlow
 
-FinOpsFlow turns raw cloud billing data from multiple vendors into one standardized dataset
-and answers the question dashboards usually can't: **"How much did it cost to serve one
-premium user last Tuesday?"**
+FinOpsFlow normalizes AWS CUR and Azure cost exports into the FOCUS 1.0 format,
+loads them into DuckDB, transforms them with dbt, and provides both Streamlit and
+Apache Superset analytics.
 
-Enterprises spend millions on AWS, Azure and GCP, but their billing data sits in
-proprietary formats. FinOpsFlow normalizes it to the open
-[FOCUS 1.0](https://focus.finops.org) specification, joins it with application telemetry,
-and reports cost per unit (cost per premium user, per 1K API calls) so a cost spike caused
-by a software deployment becomes visible immediately.
+## Features
 
-## Architecture
+- AWS CUR and Azure mock billing ingestion
+- FOCUS 1.0 mapping and schema validation
+- Partitioned Parquet processing for large datasets
+- AWS/Azure normalization audit
+- DuckDB analytical warehouse
+- dbt staging and dimensional models
+- Streamlit dashboard
+- Apache Superset integration
+- 10M-row benchmark tooling
 
-```mermaid
-flowchart LR
-    A[Raw AWS CUR 2.0] --> N[FOCUS normalization engine<br/>Python + Apache Arrow]
-    B[Raw Azure cost export] --> N
-    N --> P[(Parquet: focus_all)]
-    P --> D[(DuckDB OLAP)]
-    T[App telemetry<br/>DAU, API calls] --> M
-    D --> M[dbt models<br/>allocation + unit economics]
-    M --> S[Superset dashboard<br/>Sankey, waterfall]
-    M --> I[Isolation Forest<br/>anomaly detection] --> W[Webhook alert]
+## Project structure
+
+```text
+data/
+  raw/                    Source billing and telemetry datasets
+  focus/                  Normalized FOCUS Parquet files
+  scale/                  Large partitioned dataset
+dbt/                      dbt models and tests
+docs/                     Mapping and benchmark documentation
+focus/                    AWS/Azure FOCUS mappers and validation
+generators/               Sample and scale dataset generators
+scripts/                  Warehouse, audit, and benchmark tools
+superset/                 Apache Superset container configuration
+tests/                    Pytest suite
+app.py                    Streamlit dashboard
 ```
 
-## Status
+## Prerequisites
 
-| Phase | Scope | Status |
-|---|---|---|
-| Week 1 | Repo, environment, synthetic AWS/Azure/telemetry data, DuckDB views | Done (small dataset); 10M-row scale-up planned |
-| Week 2 | AWS and Azure to FOCUS mappers, validation, normalization audit | Mappers + audit done; validator and dbt staging models planned |
-| Week 3 | Unit economics join (dbt), Superset dashboard | Planned |
-| Week 4 | Anomaly detection, webhook alerts, Sankey and waterfall charts | Planned |
+- Python 3.11 or 3.12
+- `pip` and `venv`
+- Docker Desktop (only for Apache Superset)
 
-## Quick start
+## Local setup
 
-Requires Python 3.11.
+Run all commands from the repository root.
 
-```bash
-git clone <your-repo-url>
-cd FinOpsFlow
+```powershell
 python -m venv .venv
-.venv\Scripts\activate          # Windows;  source .venv/bin/activate on Linux/Mac
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-
-python generators/generate_sample.py     # 1) create synthetic raw data
-python -m focus.pipeline                 # 2) normalize both clouds to FOCUS
-python scripts/normalization_audit.py    # 3) prove AWS and Azure are comparable
-python -m pytest tests -q                # 4) run the test suite (26 tests)
 ```
 
-Use `python -m pytest` (not bare `pytest`) and run commands from the repo root.
+### 1. Generate the sample data
 
-## What it produces today
-
-- **Synthetic data** (seeded, reproducible): 1,992 billing rows over 90 days
-  (AWS CUR 2.0-style: 1,182 rows; Azure: 810 rows) plus daily active users and API calls
-  per customer tier.
-- **FOCUS normalization:** both clouds mapped into an identical 23-column FOCUS schema and
-  merged into `data/focus/focus_all.parquet`.
-- **Reconciliation:** every run checks that row counts and total cost after normalization
-  match the raw files exactly.
-- **Normalization audit:** the same workload (Payments VM, 24 hours) on AWS and Azure lands in
-  the same schema with the same categories, units and tags. The audit also shows commitment
-  savings: AWS Savings Plans 28%, Azure reservations 40%.
-
-## Repository layout
-
-```
-finopsflow/
-├── generators/      synthetic billing and telemetry data
-├── focus/           FOCUS normalization engine
-│   ├── schema.py            target FOCUS schema (23 columns)
-│   ├── common.py            helpers shared by all mappers
-│   ├── aws_mapper.py        AWS CUR 2.0 -> FOCUS
-│   ├── azure_mapper.py      Azure cost export -> FOCUS
-│   ├── pipeline.py          runs both mappers, writes the unified file
-│   └── service_category.csv ServiceName / ServiceCategory lookup
-├── scripts/         exploration and the normalization audit
-├── tests/           pytest suite for both mappers
-├── docs/            focus_mapping.md, data_design.md
-├── anomaly/         Isolation Forest + webhook (planned)
-├── dbt/             unit economics models (planned)
-├── warehouse/       DuckDB file (not committed)
-└── data/            raw and normalized Parquet (not committed)
+```powershell
+python -m generators.generate_sample
+python -m focus.pipeline
+python scripts/setup_warehouse.py
 ```
 
-## Design decisions
+The warehouse is created at `warehouse/finops.duckdb`.
 
-- **Vectorized Arrow, no row loops.** Mappers use `pyarrow.compute` on whole columns, so
-  the same code scales to millions of rows.
-- **Strict normalization.** Unknown charge types, services, units or pricing models fail the
-  run and name the offending values, so nothing is silently miscategorized.
-- **Canonical tags.** Tags from every cloud are written as compact, key-sorted JSON so the
-  same tags always group together.
-- **Independent reconciliation.** Totals are re-computed through a different code path
-  (pandas) than the mapper itself.
-- **Synthetic data with a planted story.** From 31 Oct 2026 the Payments database and API
-  cost 40% more while user counts stay flat, which is the "bad deployment" case the unit
-  economics and anomaly detection must find.
+### 2. Run dbt
 
-## Documentation
+```powershell
+cd dbt
+dbt build --profiles-dir .
+cd ..
+```
 
-- [`docs/focus_mapping.md`](docs/focus_mapping.md): column-by-column AWS and Azure to FOCUS rules,
-  validation rules and the audit example.
-- [`docs/data_design.md`](docs/data_design.md): accounts, resources, tags, traffic model and
-  the planted anomaly in the synthetic datasets.
+dbt writes staging and mart tables to `warehouse/finops_dbt.duckdb`.
 
-## Simplifications
+### 3. Run the Streamlit dashboard
 
-- All costs in USD; sample data only, no real billing data.
-- Savings Plan fee/negation rows and reservation purchase rows are not generated; commitment
-  discounts appear directly in `EffectiveCost` (see `focus_mapping.md`, rule 3.3).
-- Costs are stored as 64-bit floats; a production system would use decimals.
+```powershell
+streamlit run app.py
+```
 
-## Tech stack
+Open the URL printed by Streamlit, normally `http://localhost:8501`.
 
-Python, Apache Arrow (PyArrow), DuckDB, pytest. Planned: dbt (dbt-duckdb), scikit-learn
-(Isolation Forest), Apache Superset.
+### 4. Run the normalization audit
+
+```powershell
+python scripts/normalization_audit.py
+```
+
+This verifies AWS/Azure schema parity and demonstrates a directly comparable
+FOCUS workload.
+
+## Scale dataset
+
+Generate and normalize roughly 10M rows:
+
+```powershell
+python -m generators.generate_scale --target-rows 10000000 --days 90
+python -m focus.pipeline_scale
+python scripts/benchmark.py --runs 5 --threshold-ms 1000
+```
+
+The benchmark output is saved to [docs/benchmark_results.md](docs/benchmark_results.md).
+
+## Apache Superset
+
+Superset uses the same DuckDB warehouse as the rest of the project.
+
+```powershell
+docker compose up -d --build
+docker compose exec superset superset init
+docker compose exec superset superset fab create-admin `
+  --username admin --firstname Admin --lastname User `
+  --email admin@finopsflow.local --password admin
+```
+
+Open `http://localhost:8088` and sign in with `admin` / `admin`.
+
+The first startup must create the database connection:
+
+1. Open **Settings > Database Connections**.
+2. Choose **+ Database**.
+3. Select **Other**.
+4. Use this SQLAlchemy URI:
+
+   ```text
+   duckdb:////app/finopsflow/warehouse/finops.duckdb
+   ```
+
+5. Test and save the connection.
+6. Import or create charts using the `focus_all`, `focus_usage`,
+   `daily_provider_cost`, `monthly_provider_cost`, and `daily_resource_cost`
+   views.
+
+Useful example SQL:
+
+```sql
+SELECT billing_month,
+       ProviderName,
+       SUM(effective_cost) AS effective_cost
+FROM monthly_provider_cost
+GROUP BY 1, 2
+ORDER BY 1, 2;
+```
+
+Stop Superset:
+
+```powershell
+docker compose down
+```
+
+## Tests
+
+Set `PYTHONPATH` explicitly on Windows before running pytest:
+
+```powershell
+$env:PYTHONPATH = "."
+pytest -q
+```
+
+dbt validation:
+
+```powershell
+cd dbt
+dbt build --profiles-dir .
+```
+
+## Current benchmark
+
+The recorded benchmark processes 10,001,649 FOCUS rows. The monthly
+`SUM(EffectiveCost)` query completes in 19 ms on the benchmark machine, below
+the required 1,000 ms target.
