@@ -102,32 +102,35 @@ The benchmark output is saved to [docs/benchmark_results.md](docs/benchmark_resu
 ## Apache Superset
 
 Superset uses the same DuckDB warehouse as the rest of the project.
+Create its local environment file and replace both placeholder secrets with
+long random values. Keep the PostgreSQL password identical in
+`POSTGRES_PASSWORD` and `SQLALCHEMY_DATABASE_URI`.
 
 ```powershell
+Copy-Item superset\.env.example superset\.env
 docker compose up -d --build
-docker compose exec superset superset init
 docker compose exec superset superset fab create-admin `
-  --username admin --firstname Admin --lastname User `
-  --email admin@finopsflow.local --password admin
+  --username admin --firstname FinOps --lastname Admin `
+  --email admin@finopsflow.local --password "<choose-a-strong-password>"
 ```
 
-Open `http://localhost:8088` and sign in with `admin` / `admin`.
+Open `http://localhost:8088` and sign in with the admin credentials you created.
 
-The first startup must create the database connection:
+### Configure the DuckDB connection and dashboard
 
-1. Open **Settings > Database Connections**.
-2. Choose **+ Database**.
-3. Select **Other**.
-4. Use this SQLAlchemy URI:
+1. Open **Settings > Database Connections > + Database > Other**.
+2. Set the SQLAlchemy URI:
 
    ```text
    duckdb:////app/finopsflow/warehouse/finops.duckdb
    ```
 
-5. Test and save the connection.
-6. Import or create charts using the `focus_all`, `focus_usage`,
-   `daily_provider_cost`, `monthly_provider_cost`, and `daily_resource_cost`
-   views.
+3. Test and save the connection as **FinOpsFlow DuckDB**.
+4. Under **Data > Datasets**, add `monthly_provider_cost`,
+   `daily_provider_cost`, and `daily_resource_cost` from the `main` schema.
+5. Create charts from those datasets and add them to a dashboard named
+   **FinOpsFlow Cost Overview**. Suggested charts: monthly effective cost by
+   provider, daily cost trend by provider, and top resources by effective cost.
 
 Useful example SQL:
 

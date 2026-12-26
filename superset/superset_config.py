@@ -1,14 +1,7 @@
 import os
 
-SQLALCHEMY_DATABASE_URI = os.getenv(
-    "SQLALCHEMY_DATABASE_URI",
-    "sqlite:////app/superset_home/superset.db",
-)
-
-SECRET_KEY = os.getenv(
-    "SUPERSET_SECRET_KEY",
-    "finopsflow-development-secret-change-me",
-)
+SQLALCHEMY_DATABASE_URI = os.environ["SQLALCHEMY_DATABASE_URI"]
+SECRET_KEY = os.environ["SUPERSET_SECRET_KEY"]
 
 FEATURE_FLAGS = {
     "ENABLE_TEMPLATE_PROCESSING": True,
