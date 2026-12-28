@@ -16,3 +16,19 @@ sources:
             data_tests: [not_null]
           - name: EffectiveCost
             data_tests: [not_null]
+  - name: telemetry
+    description: Daily product usage metrics by customer tier.
+    meta:
+      external_location: "read_csv_auto('{{ var('dau_path') }}', header = true)"
+    tables:
+      - name: daily_active_users
+        description: One row per date and tier with daily active users and API calls.
+        columns:
+          - name: date
+            description: Calendar date for the usage metrics.
+          - name: tier
+            description: Product tier associated with the usage metrics.
+          - name: daily_active_users
+            description: Count of unique users active on the date in the tier.
+          - name: api_calls
+            description: Total API calls on the date in the tier.

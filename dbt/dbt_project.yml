@@ -14,6 +14,7 @@ clean-targets: ["target", "dbt_packages"]
 # 10M-row dataset:          dbt run --vars '{focus_path: "../data/scale/focus/*/*/*.parquet"}'
 vars:
   focus_path: "../data/focus/focus_all.parquet"
+  dau_path: "../data/raw/telemetry/daily_active_users.csv"
 
 models:
   finopsflow:

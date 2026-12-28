@@ -21,6 +21,7 @@ Apache Superset analytics.
 ```text
 data/
   raw/                    Source billing and telemetry datasets
+    telemetry/             Daily active users and API calls by tier
   focus/                  Normalized FOCUS Parquet files
   scale/                  Large partitioned dataset
 dbt/                      dbt models and tests
@@ -69,6 +70,8 @@ cd ..
 ```
 
 dbt writes staging and mart tables to `warehouse/finops_dbt.duckdb`.
+The daily active users source is read from
+`data/raw/telemetry/daily_active_users.csv` using the `dau_path` dbt variable.
 
 ### 3. Run the Streamlit dashboard
 
