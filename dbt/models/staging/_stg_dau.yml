@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: stg_dau
+    description: >
+      Daily active-user and API-call metrics normalized to one row per date and
+      product tier. The source is tier-aggregated and does not contain individual
+      user identifiers.
+    columns:
+      - name: usage_date
+        description: Calendar date associated with the usage metrics.
+        data_tests: [not_null]
+      - name: tier
+        description: Normalized product-tier cohort key.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['free', 'premium', 'enterprise']
+      - name: daily_active_users
+        description: Number of active users in the tier on the date.
+        data_tests: [not_null]
+      - name: api_calls
+        description: Number of API calls made by the tier on the date.
+        data_tests: [not_null]

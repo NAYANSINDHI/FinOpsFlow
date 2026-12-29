@@ -71,7 +71,8 @@ cd ..
 
 dbt writes staging and mart tables to `warehouse/finops_dbt.duckdb`.
 The daily active users source is read from
-`data/raw/telemetry/daily_active_users.csv` using the `dau_path` dbt variable.
+`data/raw/telemetry/daily_active_users.csv` using the `dau_path` dbt variable and
+normalized in the `stg_dau` staging model to one row per date and tier.
 
 ### 3. Run the Streamlit dashboard
 
