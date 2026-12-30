@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: fct_daily_shared_cost_allocation
+    description: >
+      Shared Compute and Databases usage costs allocated to product tiers in
+      proportion to daily active users. Costs remain explicitly unallocated when
+      a date has no active users, preventing division by zero or dropped costs.
+      total_shared_cost is the source amount and repeats across tier rows.
+    columns:
+      - name: usage_date
+        data_tests: [not_null]
+      - name: service_category
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Databases', 'Compute']
+      - name: tier
+        data_tests: [not_null]
+      - name: daily_active_users
+        data_tests: [not_null]
+      - name: total_active_users
+        data_tests: [not_null]
+      - name: total_shared_cost
+        data_tests: [not_null]
+      - name: allocation_pct
+        data_tests: [not_null]
+      - name: allocated_shared_cost
+        data_tests: [not_null]
+      - name: unallocated_shared_cost
+        data_tests: [not_null]
+      - name: shared_cost_per_active_user
+        data_tests: [not_null]

@@ -73,6 +73,10 @@ dbt writes staging and mart tables to `warehouse/finops_dbt.duckdb`.
 The daily active users source is read from
 `data/raw/telemetry/daily_active_users.csv` using the `dau_path` dbt variable and
 normalized in the `stg_dau` staging model to one row per date and tier.
+The `fct_daily_shared_cost_allocation` mart allocates shared Compute and
+Databases usage costs to tiers in proportion to daily active users. If a day has
+no active users, the full amount is retained as unallocated instead of being
+divided by zero or dropped.
 
 ### 3. Run the Streamlit dashboard
 
