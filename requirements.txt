@@ -4,6 +4,8 @@ pandas
 numpy
 scikit-learn
 dbt-duckdb
+streamlit
+plotly
 requests
 python-dotenv
 pytest

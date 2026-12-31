@@ -87,7 +87,12 @@ reports active-user-days and cost per active-user-day.
 streamlit run app.py
 ```
 
-Open the URL printed by Streamlit, normally `http://localhost:8501`.
+After building the dbt models, open the URL printed by Streamlit, normally
+`http://localhost:8501`. The unit economics dashboard reads
+`vw_daily_unit_economics` and `vw_monthly_unit_economics` from
+`warehouse/finops_dbt.duckdb`. It includes date and tier filters, active-user
+and cost KPIs, daily cost-per-user and service cost charts, and a monthly
+breakdown.
 
 ### 4. Run the normalization audit
 
