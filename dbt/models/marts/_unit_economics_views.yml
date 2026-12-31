@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: vw_daily_unit_economics
+    description: >
+      Dashboard-ready daily metrics at one row per date and tier. Cost fields
+      contain allocated shared costs; unallocated amounts are reported separately.
+    columns:
+      - name: usage_date
+        data_tests: [not_null]
+      - name: usage_month
+        data_tests: [not_null]
+      - name: tier
+        data_tests: [not_null]
+      - name: daily_active_users
+        data_tests: [not_null]
+      - name: api_calls
+        data_tests: [not_null]
+      - name: allocated_database_cost
+        data_tests: [not_null]
+      - name: allocated_compute_cost
+        data_tests: [not_null]
+      - name: allocated_shared_cost
+        data_tests: [not_null]
+      - name: unallocated_shared_cost
+        data_tests: [not_null]
+      - name: shared_cost_per_active_user
+        data_tests: [not_null]
+
+  - name: vw_monthly_unit_economics
+    description: >
+      Dashboard-ready monthly metrics at one row per month and tier. Active user
+      days are the sum of daily active users; per-user cost is cost per active-user-day.
+    columns:
+      - name: usage_month
+        data_tests: [not_null]
+      - name: tier
+        data_tests: [not_null]
+      - name: active_user_days
+        data_tests: [not_null]
+      - name: api_calls
+        data_tests: [not_null]
+      - name: allocated_database_cost
+        data_tests: [not_null]
+      - name: allocated_compute_cost
+        data_tests: [not_null]
+      - name: allocated_shared_cost
+        data_tests: [not_null]
+      - name: unallocated_shared_cost
+        data_tests: [not_null]
+      - name: shared_cost_per_active_user_day
+        data_tests: [not_null]

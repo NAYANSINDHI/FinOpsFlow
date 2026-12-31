@@ -77,6 +77,9 @@ The `fct_daily_shared_cost_allocation` mart allocates shared Compute and
 Databases usage costs to tiers in proportion to daily active users. If a day has
 no active users, the full amount is retained as unallocated instead of being
 divided by zero or dropped.
+For dashboard queries, dbt publishes `vw_daily_unit_economics` at date-and-tier
+grain and `vw_monthly_unit_economics` at month-and-tier grain. The monthly view
+reports active-user-days and cost per active-user-day.
 
 ### 3. Run the Streamlit dashboard
 
@@ -139,6 +142,13 @@ Open `http://localhost:8088` and sign in with the admin credentials you created.
 5. Create charts from those datasets and add them to a dashboard named
    **FinOpsFlow Cost Overview**. Suggested charts: monthly effective cost by
    provider, daily cost trend by provider, and top resources by effective cost.
+
+To chart the dbt unit-economics views, add a second DuckDB connection pointing to
+`duckdb:////app/finopsflow/warehouse/finops_dbt.duckdb`, then add
+`vw_daily_unit_economics` and `vw_monthly_unit_economics` from its `main` schema.
+Use the daily view for daily active users, allocated shared cost, and cost per
+active user; use the monthly view for active-user-days and cost per
+active-user-day.
 
 Useful example SQL:
 
