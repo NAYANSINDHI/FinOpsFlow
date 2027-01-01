@@ -155,6 +155,9 @@ Use the daily view for daily active users, allocated shared cost, and cost per
 active user; use the monthly view for active-user-days and cost per
 active-user-day.
 
+For a complete Superset scaffold with chart definitions, dataset fields, filters,
+and SQL examples, see [docs/superset_unit_economics.md](docs/superset_unit_economics.md).
+
 Useful example SQL:
 
 ```sql
