@@ -94,7 +94,23 @@ After building the dbt models, open the URL printed by Streamlit, normally
 and cost KPIs, daily cost-per-user and service cost charts, and a monthly
 breakdown.
 
-### 4. Run the normalization audit
+### 4. Detect resource spend anomalies
+
+After building dbt, scan daily usage spend for one exact FOCUS resource ID:
+
+```powershell
+python -m anomaly.detect_spend --resource-id "i-0a123456789"
+```
+
+The detector reads `stg_focus` from `warehouse/finops_dbt.duckdb`, requires at
+least 14 calendar days, fills days without usage with zero spend, and uses a
+deterministic Isolation Forest with a default contamination of 5%. Configure the
+expected anomaly fraction with `--contamination` (greater than 0 and less than
+0.5). The command prints detected dates, costs, and anomaly scores; lower scores
+are more anomalous. It reports a clear error when the resource has no data or
+the available history is too short.
+
+### 5. Run the normalization audit
 
 ```powershell
 python scripts/normalization_audit.py
