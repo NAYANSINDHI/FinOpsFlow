@@ -1,10 +1,12 @@
 """Detect daily cloud-resource spend anomalies with Isolation Forest."""
 import argparse
+import os
 from pathlib import Path
 
 import duckdb
 import numpy as np
 import pandas as pd
+import requests
 from sklearn.ensemble import IsolationForest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -93,6 +95,28 @@ def detect_daily_anomalies(
     return spend
 
 
+def send_webhook_alert(
+    webhook_url: str,
+    resource_id: str,
+    anomaly: pd.Series,
+) -> None:
+    """Post one detected resource/day anomaly to a JSON webhook."""
+    usage_date = pd.Timestamp(anomaly["usage_date"]).date().isoformat()
+    daily_cost = float(anomaly["daily_cost"])
+    payload = {
+        "text": (
+            f"Cloud spend anomaly for resource {resource_id} on {usage_date}: "
+            f"${daily_cost:,.2f}"
+        ),
+        "resource_id": resource_id,
+        "usage_date": usage_date,
+        "daily_cost": daily_cost,
+        "anomaly_score": float(anomaly["anomaly_score"]),
+    }
+    response = requests.post(webhook_url, json=payload, timeout=10)
+    response.raise_for_status()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--resource-id", required=True, help="Exact FOCUS ResourceId")
@@ -102,6 +126,11 @@ def main() -> None:
         type=float,
         default=0.05,
         help="Expected fraction of anomalous days (0 < value < 0.5)",
+    )
+    parser.add_argument(
+        "--webhook-url",
+        default=os.getenv("FINOPSFLOW_ALERT_WEBHOOK_URL"),
+        help="Webhook URL; defaults to FINOPSFLOW_ALERT_WEBHOOK_URL",
     )
     args = parser.parse_args()
 
@@ -122,6 +151,22 @@ def main() -> None:
             f"spent ${anomaly['daily_cost']:,.2f} "
             f"(Isolation Forest score {anomaly['anomaly_score']:.4f})"
         )
+        if args.webhook_url:
+            try:
+                send_webhook_alert(args.webhook_url, args.resource_id, anomaly)
+            except requests.RequestException as exc:
+                status = (
+                    f"HTTP {exc.response.status_code}"
+                    if exc.response is not None
+                    else type(exc).__name__
+                )
+                parser.error(f"Webhook delivery failed: {status}")
+            print("Webhook alert sent.")
+        else:
+            print(
+                "No webhook configured; set FINOPSFLOW_ALERT_WEBHOOK_URL "
+                "or pass --webhook-url to send alerts."
+            )
 
 
 if __name__ == "__main__":

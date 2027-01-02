@@ -108,7 +108,15 @@ deterministic Isolation Forest with a default contamination of 5%. Configure the
 expected anomaly fraction with `--contamination` (greater than 0 and less than
 0.5). The command prints detected dates, costs, and anomaly scores; lower scores
 are more anomalous. It reports a clear error when the resource has no data or
-the available history is too short.
+the available history is too short. To send an alert for each detected day,
+provide `--webhook-url` or set `FINOPSFLOW_ALERT_WEBHOOK_URL`; without either,
+the detector runs without sending notifications. Webhook HTTP or connection
+failures exit with an error rather than being silently ignored.
+
+```powershell
+$env:FINOPSFLOW_ALERT_WEBHOOK_URL = "https://your-webhook-endpoint"
+python -m anomaly.detect_spend --resource-id "i-0a123456789"
+```
 
 ### 5. Run the normalization audit
 
